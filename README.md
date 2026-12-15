@@ -286,7 +286,7 @@ Every error is `application/problem+json`:
 
 ## Configuration
 
-`src/main/resources/application.yml`; override with env vars (relaxed binding, e.g. `WEATHER_QUERY_MAX_SENSORS`).
+`src/main/resources/application.yml`; override with env vars.
 
 | Setting | Default | |
 |---|---|---|
