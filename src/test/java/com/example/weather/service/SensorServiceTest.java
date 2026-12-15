@@ -31,7 +31,7 @@ class SensorServiceTest {
 
   @BeforeEach
   void setUp() {
-    registry = new SensorService(repository, new WeatherValidator(Duration.ofDays(31), Duration.ofMinutes(1), 3), 3, 1_000);
+    registry = new SensorService(repository, new WeatherValidator(Duration.ofDays(31), Duration.ofMinutes(1), 3), 3, 1000);
   }
 
   @Test

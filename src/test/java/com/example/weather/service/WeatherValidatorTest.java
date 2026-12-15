@@ -30,7 +30,7 @@ class WeatherValidatorTest {
 
   final LocalDate today = LocalDate.ofInstant(now, ZoneOffset.UTC);
 
-  final Map<Metric, Double> temp = Map.of(Metric.TEMPERATURE, 18.0);
+  final Map<Metric, Double> validMetrics = Map.of(Metric.TEMPERATURE, 18.0);
 
   @ParameterizedTest
   @ValueSource(strings = {"3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b", "s1", "Station_North-07"})
@@ -54,7 +54,7 @@ class WeatherValidatorTest {
   @Test
   void shouldRejectWhenReadingHasNoTimestamp() {
     assertThrows(
-        BadRequestException.class, () -> validator.validateReading(null, temp, now));
+        BadRequestException.class, () -> validator.validateReading(null, validMetrics, now));
   }
 
   @Test
@@ -86,14 +86,14 @@ class WeatherValidatorTest {
   void shouldAcceptTimestampsWithinLatenessAndClockSkewAndRejectBeyond() {
     Instant oldestAccepted = now.minus(MAX_LATENESS);
     Instant newestAccepted = now.plus(MAX_CLOCK_SKEW);
-    assertDoesNotThrow(() -> validator.validateReading(oldestAccepted, temp, now));
-    assertDoesNotThrow(() -> validator.validateReading(newestAccepted, temp, now));
+    assertDoesNotThrow(() -> validator.validateReading(oldestAccepted, validMetrics, now));
+    assertDoesNotThrow(() -> validator.validateReading(newestAccepted, validMetrics, now));
     assertThrows(
         BadRequestException.class,
-        () -> validator.validateReading(oldestAccepted.minusMillis(1), temp, now));
+        () -> validator.validateReading(oldestAccepted.minusMillis(1), validMetrics, now));
     assertThrows(
         BadRequestException.class,
-        () -> validator.validateReading(newestAccepted.plusMillis(1), temp, now));
+        () -> validator.validateReading(newestAccepted.plusMillis(1), validMetrics, now));
   }
 
   @Test

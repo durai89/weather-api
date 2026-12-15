@@ -81,6 +81,7 @@ public class WeatherValidator {
 
   public void validateQuery(
       Set<Metric> metrics, LocalDate startDate, LocalDate endDate, Instant now) {
+
     if (metrics == null || metrics.isEmpty()) {
       throw new BadRequestException(
           "At least one metric is required, e.g. metrics=TEMPERATURE,HUMIDITY");

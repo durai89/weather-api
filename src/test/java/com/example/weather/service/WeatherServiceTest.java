@@ -48,7 +48,7 @@ class WeatherServiceTest {
   WeatherService service;
 
   final String id = "station-north-07";
-  final Map<Metric, Double> temp = Map.of(Metric.TEMPERATURE, 18.0);
+  final Map<Metric, Double> validMetrics = Map.of(Metric.TEMPERATURE, 18.0);
 
   @BeforeEach
   void setUp() {
@@ -59,7 +59,7 @@ class WeatherServiceTest {
 
   @Test
   void shouldRejectBeforeTouchingStoreWhenReadingIsInvalid() {
-    assertThrows(BadRequestException.class, () -> service.ingest(id, null, temp));
+    assertThrows(BadRequestException.class, () -> service.ingest(id, null, validMetrics));
     verifyNoInteractions(repository, sensorRepository);
   }
 
@@ -67,14 +67,14 @@ class WeatherServiceTest {
   void shouldSaveReadingWhenReadingIsValid() {
     when(sensorRepository.findSensor(id)).thenReturn(Optional.of(new SensorEntity(id, 0L)));
     Instant now = Instant.now();
-    service.ingest(id, now, temp);
-    verify(repository).saveReading(id, now, temp);
+    service.ingest(id, now, validMetrics);
+    verify(repository).saveReading(id, now, validMetrics);
   }
 
   @Test
   void shouldThrowNotFoundWhenIngestingForUnknownSensor() {
     when(sensorRepository.findSensor(id)).thenReturn(Optional.empty());
-    assertThrows(SensorNotFoundException.class, () -> service.ingest(id, Instant.now(), temp));
+    assertThrows(SensorNotFoundException.class, () -> service.ingest(id, Instant.now(), validMetrics));
     verify(repository, never()).saveReading(any(), any(), any());
   }
 
@@ -185,8 +185,8 @@ class WeatherServiceTest {
   @Test
   void shouldRejectWithoutReadingDynamoDbWhenIdsAreMalformed() {
     String incorrectSensorId = "x".repeat(3000);
-    assertThrows(BadRequestException.class, () -> service.ingest("s 1", Instant.now(), temp));
-    assertThrows(BadRequestException.class, () -> service.ingest(incorrectSensorId, Instant.now(), temp));
+    assertThrows(BadRequestException.class, () -> service.ingest("s 1", Instant.now(), validMetrics));
+    assertThrows(BadRequestException.class, () -> service.ingest(incorrectSensorId, Instant.now(), validMetrics));
     assertThrows(
         BadRequestException.class,
         () -> service.query(List.of(""), Set.of(Metric.TEMPERATURE), Statistic.AVG, null, null));
