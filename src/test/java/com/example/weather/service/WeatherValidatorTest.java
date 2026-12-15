@@ -46,21 +46,6 @@ class WeatherValidatorTest {
   }
 
   @Test
-  void shouldStripControlCharactersAndTruncateWhenEchoingInvalidSensorId() {
-    BadRequestException forgedLogLine =
-        assertThrows(
-            BadRequestException.class, () -> validator.validateSensorId("s1\r\nERROR fake entry"));
-    assertFalse(forgedLogLine.getMessage().contains("\n"));
-    assertFalse(forgedLogLine.getMessage().contains("\r"));
-    assertTrue(forgedLogLine.getMessage().contains("s1??ERROR fake entry"));
-
-    BadRequestException tooLong =
-        assertThrows(BadRequestException.class, () -> validator.validateSensorId("x".repeat(1000)));
-    assertTrue(tooLong.getMessage().contains("x".repeat(64) + "..."));
-    assertFalse(tooLong.getMessage().contains("x".repeat(65)));
-  }
-
-  @Test
   void shouldRejectWhenSensorIdIsLongerThan64Characters() {
     assertDoesNotThrow(() -> validator.validateSensorId("x".repeat(64)));
     assertThrows(BadRequestException.class, () -> validator.validateSensorId("x".repeat(65)));

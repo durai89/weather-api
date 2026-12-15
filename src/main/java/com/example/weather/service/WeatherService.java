@@ -46,23 +46,18 @@ public class WeatherService {
   }
 
   public void ingest(String sensorId, Instant timestamp, Map<Metric, Double> values) {
-    validator.validateSensorId(sensorId);
-    validator.validateReading(timestamp, values, Instant.now());
-    ensureSensorExists(sensorId);
+    validateIngest(sensorId, timestamp, values);
     repository.saveReading(sensorId, timestamp, values);
     log.debug("Stored {} for sensor {} at {}", values.keySet(), sensorId, timestamp);
   }
 
   public QueryResponse query(
       List<String> sensorIds, Set<Metric> metrics, Statistic statistic, LocalDate startDate, LocalDate endDate) {
-    validator.validateSensorCount(sensorIds);
-    sensorIds.forEach(validator::validateSensorId);
     Instant now = Instant.now();
     endDate = endDateOrToday(startDate, endDate, now);
-    validator.validateQuery(metrics, startDate, endDate, now);
+    validateQueryRequest(sensorIds, metrics, startDate, endDate, now);
     Set<String> uniqueSensorIds = new LinkedHashSet<>(sensorIds);
     log.debug("Query {} {} of {} from {} to {}", statistic, metrics, uniqueSensorIds, startDate, endDate);
-    uniqueSensorIds.forEach(this::ensureSensorExists);
     return new QueryResponse(querySensors(uniqueSensorIds, metrics, statistic, startDate, endDate), null);
   }
 
@@ -84,6 +79,26 @@ public class WeatherService {
     List<SensorResult> results = querySensors(page.sensorIds(), metrics, statistic, startDate, endDate);
 
     return new QueryResponse(results, page.lastSensorId());
+  }
+
+  private void validateIngest(String sensorId, Instant timestamp, Map<Metric, Double> values) {
+    validator.validateSensorId(sensorId);
+    validator.validateReading(timestamp, values, Instant.now());
+    ensureSensorExists(sensorId);
+  }
+
+  private void validateQueryRequest(
+      List<String> sensorIds, Set<Metric> metrics, LocalDate startDate, LocalDate endDate, Instant now) {
+    validator.validateSensorCount(sensorIds);
+    sensorIds.forEach(validator::validateSensorId);
+    validator.validateQuery(metrics, startDate, endDate, now);
+    sensorIds.stream().distinct().forEach(this::ensureSensorExists);
+  }
+
+  private void ensureSensorExists(String sensorId) {
+    if (!sensorService.isRegistered(sensorId)) {
+      throw new SensorNotFoundException(sensorId);
+    }
   }
 
   private static LocalDate endDateOrToday(LocalDate startDate, LocalDate endDate, Instant now) {
@@ -130,12 +145,6 @@ public class WeatherService {
       }
     }
     return new SensorResult(sensorId, values);
-  }
-
-  private void ensureSensorExists(String sensorId) {
-    if (!sensorService.isRegistered(sensorId)) {
-      throw new SensorNotFoundException(sensorId);
-    }
   }
 
   private Map<Metric, Double> latestPerMetric(String sensorId, Set<Metric> metrics) {

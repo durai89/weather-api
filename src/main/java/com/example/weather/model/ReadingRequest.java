@@ -17,8 +17,11 @@ public class ReadingRequest {
   @JsonProperty("metrics")
   @Schema(
       description =
-          "Any subset of the metrics, each within its range: TEMPERATURE -100 to 100 °C,"
-              + " HUMIDITY 0 to 100 %, WIND_SPEED 0 to 150 m/s, PRESSURE 800 to 1100 hPa",
+          "Any subset of the metrics, each within its range: " +
+                  "TEMPERATURE -100 to 100 °C,"
+              + " HUMIDITY 0 to 100 %, " +
+                  "WIND_SPEED 0 to 150 m/s, " +
+                  "PRESSURE 800 to 1100 hPa",
       example = "{\"TEMPERATURE\": 18.4, \"HUMIDITY\": 62, \"WIND_SPEED\": 5.2, \"PRESSURE\": 1013}")
   Map<Metric, Double> metrics;
 }
