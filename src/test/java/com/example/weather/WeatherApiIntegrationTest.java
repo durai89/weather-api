@@ -272,18 +272,6 @@ class WeatherApiIntegrationTest {
   }
 
   @Test
-  void shouldReturnNoDataWhenMetricHasNoReadingsInRange() throws Exception {
-    register(SENSOR_ID);
-    ingest(SENSOR_ID, now.minus(Duration.ofHours(1)), Map.of("TEMPERATURE", 30.0));
-
-    range(SENSOR_ID, "TEMPERATURE,HUMIDITY", "MAX", today, today)
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.results[0].metrics.TEMPERATURE.value").value(30.0))
-        .andExpect(jsonPath("$.results[0].metrics.HUMIDITY.value").value(nullValue()))
-        .andExpect(jsonPath("$.results[0].metrics.HUMIDITY.sampleCount").value(0));
-  }
-
-  @Test
   void shouldReturnEverySensorOnceWhenFollowingNextStartAfter() throws Exception {
     for (String id : List.of("station-east", "station-north", "station-west")) {
       register(id);

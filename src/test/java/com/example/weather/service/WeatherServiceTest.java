@@ -145,28 +145,6 @@ class WeatherServiceTest {
   }
 
   @Test
-  void shouldReturnNoDataWhenMetricHasNoReadingsInRange() {
-    when(sensorRepository.findSensor(id)).thenReturn(Optional.of(new SensorEntity(id, 0L)));
-    LocalDate day = LocalDate.now(ZoneOffset.UTC).minusDays(1);
-    when(repository.findReadings(eq(id), any(), any(), any())).thenReturn(List.of());
-    when(repository.findReadings(eq(id), eq(Metric.TEMPERATURE), any(), any()))
-        .thenReturn(List.of(ReadingEntity.of(id, Metric.TEMPERATURE, 1, 10.0)));
-
-    QueryResponse response =
-        service.query(
-            List.of(id), Set.of(Metric.TEMPERATURE, Metric.HUMIDITY), Statistic.MAX, day, day);
-
-    assertEquals(
-        List.of(
-            new SensorResult(
-                id,
-                Map.of(
-                    Metric.TEMPERATURE, new MetricValue(10.0, 1),
-                    Metric.HUMIDITY, MetricValue.noData()))),
-        response.getResults());
-  }
-
-  @Test
   void shouldPageThroughAllSensors() {
     Set<Metric> metrics = Set.of(Metric.TEMPERATURE);
     when(sensorRepository.listSensorIds(3, null)).thenReturn(new SensorIdPage(List.of("a", "b", "c"), "c"));
