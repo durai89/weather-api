@@ -31,7 +31,8 @@ flowchart LR
 - No aggregation in the database; the app folds the readings ([5](#5-aggregation-at-query-time)).
 - Item count grows with every reading; fixed by TTL and rollups ([8](#8-retention-and-daily-rollups)).
 - Listing all sensors is a scan, which is expensive in DynamoDB: it reads every item and is billed for all of it. Here it stays cheap because it scans only `WeatherSensors` (one small item per sensor, never the readings) and each `/all` page reads at most 10 items ([7](#7-other-choices)).
-- Ad hoc analytics would suit a time-series database (InfluxDB).
+- No ad hoc analytics: DynamoDB answers only the key lookups it was modelled for. Arbitrary queries served through the API would suit a time-series database (InfluxDB); 
+- OLAP work would suit a warehouse or lakehouse (Snowflake, or Apache Iceberg tables on S3), fed from the daily S3 export ([8](#8-retention-and-daily-rollups)).
 
 For this POC, DynamoDB suits the access patterns the brief calls out: latest values and 1-to-31-day statistics per sensor and metric. Amazon Timestream was not an option: Timestream for LiveAnalytics is closed to new customers, and its successor, Timestream for InfluxDB, is a managed InfluxDB instance to size and operate, not a serverless table.
 
