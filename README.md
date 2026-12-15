@@ -54,7 +54,7 @@ sequenceDiagram
   loop each metric sent
     A->>R: PutItem(pk = sensorId#35;METRIC, sk = timestamp)
   end
-  Note right of R: if a put fails, 500; the sensor resends and the puts are idempotent
+  Note right of R: if a put fails, 500, and the sensor resends and the puts are idempotent
   Note right of R: resending a metric replaces only that metric
   A-->>C: 201 Created
 ```
