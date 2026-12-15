@@ -53,7 +53,7 @@ class WeatherServiceTest {
   @BeforeEach
   void setUp() {
     WeatherValidator validator = new WeatherValidator(Duration.ofDays(31), Duration.ofMinutes(1), 3);
-    sensorService = new SensorService(sensorRepository, validator, 3, 1_000);
+    sensorService = new SensorService(sensorRepository, validator, 3, 1000);
     service = new WeatherService(validator, sensorService, repository, Executors.newVirtualThreadPerTaskExecutor());
   }
 
@@ -151,7 +151,7 @@ class WeatherServiceTest {
     when(sensorRepository.listSensorIds(1, "c")).thenReturn(new SensorIdPage(List.of("d"), null));
     when(repository.findLatest(any(), any())).thenReturn(Optional.empty());
 
-    QueryResponse firstPage = service.queryAll(metrics, Statistic.AVG, null, null, 1_000, "");
+    QueryResponse firstPage = service.queryAll(metrics, Statistic.AVG, null, null, 1000, "");
     assertEquals(List.of("a", "b", "c"), sensorIds(firstPage));
     assertEquals("c", firstPage.getNextStartAfter());
 

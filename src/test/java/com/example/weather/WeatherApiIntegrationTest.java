@@ -1,6 +1,8 @@
 package com.example.weather;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -299,18 +301,32 @@ class WeatherApiIntegrationTest {
 
   @Test
   void shouldComputeRangeStatisticsWhenQueryingAllSensors() throws Exception {
-    register(SENSOR_ID);
-    ingest(SENSOR_ID, now.minus(Duration.ofHours(1)), Map.of("TEMPERATURE", 21.0));
+    LocalDate start = today.minusDays(2);
+    LocalDate end = today.minusDays(1);
+
+    Instant inRangeFirst = start.atTime(12, 0).toInstant(ZoneOffset.UTC);
+    Instant inRangeSecond = end.atTime(12, 0).toInstant(ZoneOffset.UTC);
+    Instant beforeRange = today.minusDays(4).atTime(12, 0).toInstant(ZoneOffset.UTC);
+
+    register("station-east");
+    register("station-west");
+
+    ingest("station-east", inRangeFirst, Map.of("TEMPERATURE", 10.0));
+    ingest("station-east", inRangeSecond, Map.of("TEMPERATURE", 21.0));
+    ingest("station-east", beforeRange, Map.of("TEMPERATURE", 99.0));
+    ingest("station-west", inRangeFirst, Map.of("TEMPERATURE", 5.0));
+    ingest("station-west", inRangeSecond, Map.of("TEMPERATURE", 8.0));
 
     mvc.perform(
             get(API + "/metrics/all")
                 .param("metrics", "TEMPERATURE")
                 .param("statistic", "MAX")
-                .param("startDate", today.toString())
-                .param("endDate", today.toString()))
+                .param("startDate", start.toString())
+                .param("endDate", end.toString()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.results[0].sensorId").value(SENSOR_ID))
-        .andExpect(jsonPath("$.results[0].metrics.TEMPERATURE.value").value(21.0));
+        .andExpect(jsonPath("$.results[*].sensorId").value(containsInAnyOrder("station-east", "station-west")))
+        .andExpect(jsonPath("$.results[*].metrics.TEMPERATURE.value").value(containsInAnyOrder(21.0, 8.0)))
+        .andExpect(jsonPath("$.results[*].metrics.TEMPERATURE.sampleCount").value(contains(2, 2)));
   }
 
   @Test
