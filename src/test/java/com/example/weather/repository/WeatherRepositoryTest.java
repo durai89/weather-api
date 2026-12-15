@@ -25,7 +25,6 @@ import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.enhanced.dynamodb.model.Page;
 import software.amazon.awssdk.enhanced.dynamodb.model.PageIterable;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
-import software.amazon.awssdk.enhanced.dynamodb.model.TransactWriteItemsEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,7 +41,7 @@ class WeatherRepositoryTest {
   DynamoDbTable<ReadingEntity> readingsTable;
 
   @Captor
-  ArgumentCaptor<TransactWriteItemsEnhancedRequest> transactionCaptor;
+  ArgumentCaptor<ReadingEntity> savedReadingCaptor;
 
   @Captor
   ArgumentCaptor<QueryEnhancedRequest> queryRequestCaptor;
@@ -60,25 +59,17 @@ class WeatherRepositoryTest {
   }
 
   @Test
-  void shouldPutOneItemPerMetricInOneTransactionWhenSavingReading() {
-    when(readingsTable.tableSchema()).thenReturn(READING_SCHEMA);
-    when(readingsTable.tableName()).thenReturn(WeatherRepository.READINGS_TABLE);
-
+  void shouldPutOneItemPerMetricWhenSavingReading() {
     repository.saveReading(SENSOR_ID, readingTime, Map.of(Metric.TEMPERATURE, 18.4, Metric.HUMIDITY, 70.0));
 
-    verify(enhancedClient).transactWriteItems(transactionCaptor.capture());
-    verify(readingsTable, never()).putItem(any(ReadingEntity.class));
-    List<Map<String, AttributeValue>> savedItems =
-        transactionCaptor.getValue().transactWriteItems().stream()
-            .map(item -> item.put().item())
-            .toList();
+    verify(readingsTable, times(2)).putItem(savedReadingCaptor.capture());
+    List<ReadingEntity> savedItems = savedReadingCaptor.getAllValues();
     Map<String, Double> valueByPartitionKey =
-        savedItems.stream()
-            .collect(Collectors.toMap(item -> item.get("pk").s(), item -> Double.parseDouble(item.get("value").n())));
+        savedItems.stream().collect(Collectors.toMap(ReadingEntity::getSensorMetricKey, ReadingEntity::getValue));
     assertEquals(Map.of("s1#TEMPERATURE", 18.4, "s1#HUMIDITY", 70.0), valueByPartitionKey);
 
-    String expectedSortKey = String.valueOf(readingTime.toEpochMilli());
-    savedItems.forEach(item -> assertEquals(expectedSortKey, item.get("sk").n()));
+    long expectedSortKey = readingTime.toEpochMilli();
+    savedItems.forEach(item -> assertEquals(expectedSortKey, item.getTimestamp()));
   }
 
   @Test

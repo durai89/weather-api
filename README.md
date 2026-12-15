@@ -24,7 +24,7 @@ flowchart LR
 
   client -->|"HTTP / JSON"| ctrl
   svc -->|"conditional put, get"| sensors
-  svc -->|"one transaction per reading, query per metric"| raw
+  svc -->|"put per metric, query per metric"| raw
 
   classDef store fill:#e8f1fb,stroke:#3b78c2,color:#0b2e59
   classDef api fill:#eef8ee,stroke:#3c8d3c,color:#143d14
@@ -51,8 +51,10 @@ sequenceDiagram
     A->>S: GetItem(pk = sensorId)
     S-->>A: found, cache it (missing returns 404)
   end
-  A->>R: TransactWriteItems, one Put per metric (pk = sensorId#35;METRIC, sk = timestamp)
-  Note right of R: all metrics are stored or none
+  loop each metric sent
+    A->>R: PutItem(pk = sensorId#35;METRIC, sk = timestamp)
+  end
+  Note right of R: if a put fails, 500; the sensor resends and the puts are idempotent
   Note right of R: resending a metric replaces only that metric
   A-->>C: 201 Created
 ```
@@ -111,7 +113,7 @@ A reading with 4 metrics is stored as 4 items. Each sensor-metric pair is its ow
 | Register a sensor | WeatherSensors | `PutItem` if `pk` does not exist |
 | Check a sensor exists | WeatherSensors | `GetItem` by `pk` (cached once found) |
 | List all sensors, paged | WeatherSensors | `Scan` with `Limit` and `ExclusiveStartKey`, projecting `pk` |
-| Store a reading | WeatherRaw | `TransactWriteItems`, one `Put` per metric |
+| Store a reading | WeatherRaw | `PutItem` per metric |
 | Latest value of a metric | WeatherRaw | `Query` `pk`, newest first, `Limit 1` |
 | Range of a metric | WeatherRaw | `Query` `pk` with `sk BETWEEN start AND end` |
 
@@ -188,7 +190,7 @@ Base path `/weather/v1`, JSON in and out. Interactive docs: Swagger UI at http:/
 | `timestamp` | required; ISO-8601 instant; at most 31 days old and 3 minutes ahead |
 | `metrics` | required; one or more metrics, each a number in its range |
 
-Sending a metric again for the same timestamp replaces that metric only.
+Sending a metric again for the same timestamp replaces that metric only. Each metric is a separate write: if one fails, the API returns `500` and the metrics already written stay stored. Resending the whole reading is safe and fills in the rest.
 
 | Response | When |
 |---|---|

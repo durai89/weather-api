@@ -13,28 +13,21 @@ import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryEnhancedRequest;
-import software.amazon.awssdk.enhanced.dynamodb.model.TransactWriteItemsEnhancedRequest;
 
 @Repository
 public class WeatherRepository {
   static final String READINGS_TABLE = "WeatherRaw";
 
-  private final DynamoDbEnhancedClient client;
   private final DynamoDbTable<ReadingEntity> readings;
 
   public WeatherRepository(DynamoDbEnhancedClient client) {
-    this.client = client;
     readings = client.table(READINGS_TABLE, TableSchema.fromBean(ReadingEntity.class));
   }
 
   public void saveReading(String sensorId, Instant timestamp, Map<Metric, Double> values) {
-    TransactWriteItemsEnhancedRequest.Builder transaction =
-        TransactWriteItemsEnhancedRequest.builder();
     values.forEach(
         (metric, value) ->
-            transaction.addPutItem(
-                readings, ReadingEntity.of(sensorId, metric, timestamp.toEpochMilli(), value)));
-    client.transactWriteItems(transaction.build());
+            readings.putItem(ReadingEntity.of(sensorId, metric, timestamp.toEpochMilli(), value)));
   }
 
   public Iterable<ReadingEntity> findReadings(

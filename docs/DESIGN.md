@@ -37,14 +37,16 @@ For this POC, DynamoDB suits the access patterns the brief calls out: latest val
 
 ### 3. One item per metric
 
-`pk = sensorId#METRIC`, `sk = epoch ms`, `value`. Queries read only the requested metric; resending a metric replaces only that metric; puts are idempotent. A reading's metrics are written in one `TransactWriteItems` call, so all are stored or none are; a failed write returns `500` and the sensor can resend safely. Cost: a transactional write costs 2 write units per item, so 4 metrics = 8 write units, accepted for atomicity at this size.
+`pk = sensorId#METRIC`, `sk = epoch ms`, `value`. Queries read only the requested metric; resending a metric replaces only that metric; puts are idempotent. Cost: 4 metrics = 4 writes.
+
+The puts are not one transaction. If 2 of 4 metrics are written and the third fails, the API returns `500`; the 2 written metrics are valid readings and stay. The sensor resends the reading, and because puts are idempotent the resend fills in the missing metrics without duplicates. The only effect is a short window where a query sees some of the reading's metrics. `TransactWriteItems` would make the write all-or-nothing, but at 2 write units per item it doubles the write cost for little benefit.
 
 ### 4. Synchronous ingest, not Kafka or SQS
 
 ```mermaid
 flowchart LR
   subgraph now["Now: synchronous"]
-    s1(["Sensor"]) -->|POST| a1["API: validate"] -->|TransactWriteItems| d1[("DynamoDB")]
+    s1(["Sensor"]) -->|POST| a1["API: validate"] -->|PutItem| d1[("DynamoDB")]
     a1 -->|"201 / 400 / 404"| s1
   end
   subgraph later["At very high volume"]
@@ -60,7 +62,7 @@ Ingest stays synchronous for this POC:
 - **Nothing extra to run.** No brokers, consumers, dead-letter queue or replay, and no asynchronous tests.
 - **Fan-out without it.** Rollups use a daily export to S3 ([8](#8-retention-and-daily-rollups)); other consumers of new readings (alerts) could read DynamoDB Streams.
 
-A queue becomes worth it at very high or bursty volume. The consumer can then group readings into `BatchWriteItem` calls (up to 25 items each): far fewer requests and round trips than one transaction per reading, and a steady write rate however bursty the sensors are. It also halves the write cost, since batched items are 1 write unit each instead of 2 in a transaction, but a batch is not atomic, so the consumer must retry unprocessed items. The `sensorId#METRIC` + timestamp key makes redelivered messages harmless.
+A queue becomes worth it at very high or bursty volume. The consumer can then group readings into `BatchWriteItem` calls (up to 25 items each): far fewer requests and round trips than one `PutItem` per metric, and a steady write rate however bursty the sensors are. Batching does not lower the DynamoDB bill, since each item is still one write unit, and a batch can partly fail, so the consumer retries unprocessed items before acknowledging the message. The `sensorId#METRIC` + timestamp key makes redelivered messages harmless.
 
 ### 5. Aggregation at query time
 
