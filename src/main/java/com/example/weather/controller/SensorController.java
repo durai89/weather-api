@@ -1,6 +1,6 @@
 package com.example.weather.controller;
 
-import com.example.weather.model.RegistrationRequest;
+import com.example.weather.model.SensorRegistrationRequest;
 import com.example.weather.service.SensorService;
 
 import lombok.RequiredArgsConstructor;
@@ -16,7 +16,7 @@ public class SensorController {
 
   @PostMapping("/register")
   @ResponseStatus(HttpStatus.CREATED)
-  public void register(@RequestBody RegistrationRequest request) {
+  public void register(@RequestBody SensorRegistrationRequest request) {
     service.register(request.getSensorId());
   }
 }

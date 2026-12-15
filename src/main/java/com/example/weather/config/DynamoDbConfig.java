@@ -20,19 +20,22 @@ public class DynamoDbConfig {
       @Value("${aws.region}") String region,
       @Value("${aws.dynamodb.endpoint}") String endpoint,
       @Value("${aws.dynamodb.max-attempts}") int maxAttempts) {
+
     DynamoDbClientBuilder builder =
         DynamoDbClient.builder()
             .region(Region.of(region))
-            // Retries throttling, 5xx and network errors with exponential backoff and jitter.
             .overrideConfiguration(
                 o -> o.retryStrategy(
                     AwsRetryStrategy.standardRetryStrategy().toBuilder().maxAttempts(maxAttempts).build()));
+
     if (!endpoint.isBlank()) {
       builder.endpointOverride(URI.create(endpoint));
     }
+
     log.info(
         "DynamoDB client: region {}, endpoint {}, max attempts {}",
         region, endpoint.isBlank() ? "AWS default" : endpoint, maxAttempts);
+
     return builder.build();
   }
 

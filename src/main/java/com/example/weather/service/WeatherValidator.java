@@ -21,10 +21,6 @@ public class WeatherValidator {
 
   private static final Pattern SENSOR_ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
 
-  private static final Pattern CONTROL_CHARS = Pattern.compile("\\p{Cntrl}");
-
-  private static final int MAX_ECHO_LENGTH = 64;
-
   private static final int MAX_RANGE_DAYS = 31;
 
   private final Duration maxLateness;
@@ -43,18 +39,8 @@ public class WeatherValidator {
   public void validateSensorId(String sensorId) {
     if (sensorId == null || !SENSOR_ID.matcher(sensorId).matches()) {
       throw new BadRequestException(
-          "Invalid sensorId '" + safeForMessage(sensorId) + "': expected 1-64 letters, digits, '-' or '_'");
+          "Invalid sensorId '" + sensorId + "': expected 1-64 letters, digits, '-' or '_'");
     }
-  }
-
-  static String safeForMessage(String input) {
-    if (input == null) {
-      return "null";
-    }
-    String cleaned = CONTROL_CHARS.matcher(input).replaceAll("?");
-    return cleaned.length() > MAX_ECHO_LENGTH
-        ? cleaned.substring(0, MAX_ECHO_LENGTH) + "..."
-        : cleaned;
   }
 
   public void validateReading(Instant timestamp, Map<Metric, Double> values, Instant now) {
