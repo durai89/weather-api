@@ -81,13 +81,6 @@ A queue becomes worth it at very high or bursty volume. The consumer can then gr
 | sensor cache | only registered ids; "unknown" is never cached |
 | readings | last writer wins per sensor, metric and timestamp |
 
-### 7. Other choices
-
-- `/metrics` takes up to 10 named sensors; `/metrics/all` pages with DynamoDB's resume key (no offsets in DynamoDB).
-- Validation is in one class (`WeatherValidator`), with `now` passed in so it is testable without a clock.
-- Errors use Spring's problem details (RFC 9457, `application/problem+json`); DynamoDB calls are retried with backoff in the SDK; a failure that remains is logged and returns a generic `500`, with no internal details. All mapping is in `WeatherApiExceptionHandler`, so a company-standard error format (error codes, correlation id, fixed fields) can replace it in one place.
-- One virtual thread per sensor in a query, so 10 sensors cost about one sensor's latency.
-
 ## Extensions
 
 ### 8. Retention and daily rollups
