@@ -140,7 +140,7 @@ docker compose up --build
 - `localstack` starts DynamoDB on port 4566 and runs `localstack/init.sh` to create both tables; the API waits for its health check.
 - `api` builds the jar (tests skipped in the image; run them with `mvn verify`) and serves on 8080.
 
-Check it is up: `curl localhost:8080/actuator/health` returns `{"status":"UP"}`. 
+Check it is up: `GET /actuator/health` returns `200` with `"status": "UP"`.
 Stop with `docker compose down` (data is in memory and is lost).
 
 ## API
@@ -212,10 +212,9 @@ Sending a metric again for the same timestamp replaces that metric only. Each me
 
 No dates: the newest value of each metric. With dates: the statistic over 1 to 31 whole UTC days, ending no later than today. `endDate` alone is a `400`.
 
-```sh
-# Brief's example: average temperature and humidity for one sensor over the last week
-curl "localhost:8080/weather/v1/metrics?sensorIds=station-north-07&metrics=TEMPERATURE,HUMIDITY&statistic=AVG&startDate=2026-12-08"
-```
+The brief's example, average temperature and humidity for one sensor over the last week:
+
+`GET /weather/v1/metrics?sensorIds=station-north-07&metrics=TEMPERATURE,HUMIDITY&statistic=AVG&startDate=2026-12-08`
 
 `200 OK`:
 
@@ -282,7 +281,7 @@ Every error is `application/problem+json`:
 
 ### Health
 
-`GET /actuator/health` returns `{"status":"UP"}`.
+`GET /actuator/health` returns `200` with `"status": "UP"`.
 
 ## Configuration
 
