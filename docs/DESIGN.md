@@ -61,7 +61,7 @@ Ingest stays synchronous for this POC:
 - **Stored when acknowledged.** Validation (format, ranges, registered sensor) would run before enqueueing either way, so `400` and `404` are immediate in both designs. Synchronously, `201` also means the reading is stored, and DynamoDB writes take a few milliseconds, so this does not slow the sensor down.
 - **Queryable at once.** A reading can be queried as soon as it is acknowledged; a queue adds lag between ingest and query.
 - **Nothing extra to run.** No brokers, consumers, dead-letter queue or replay, and no asynchronous tests.
-- **Fan-out without it.** Rollups use a daily export to S3 ([8](#8-retention-and-daily-rollups)); other consumers of new readings (alerts) could read DynamoDB Streams.
+- **Fan-out without it.** Rollups use a daily export to S3 ([8](#8-retention-and-daily-rollups)); other consumers of new readings could read DynamoDB Streams.
 
 A queue becomes worth it at very high or bursty volume. The consumer can then group readings into `BatchWriteItem` calls (up to 25 items each): far fewer requests and round trips than one `PutItem` per metric, and a steady write rate however bursty the sensors are. Batching does not lower the DynamoDB bill, since each item is still one write unit, and a batch can partly fail, so the consumer retries unprocessed items before acknowledging the message. The `sensorId#METRIC` + timestamp key makes redelivered messages harmless.
 
@@ -113,7 +113,7 @@ flowchart LR
 - **Daily job.** At 00:15 UTC an orchestrator (Airflow or Step Functions) calls `ExportTableToPointInTime` (incremental); DynamoDB writes the last 24 hours of changes to S3. Spark finds the sensor-metric-days in that export (normally yesterday, plus any day a late reading arrived for), recomputes each from the recent exports and overwrites its rollup, so reruns are safe.
 - **Exports kept 33 days.** A day's readings arrive within the 31-day lateness window, so the last 33 exports always hold everything needed to rebuild any affected day; an S3 lifecycle rule deletes older ones.
 - **Dedupe.** Keep only the latest record per sensor, metric and timestamp (resent metrics, overlapping exports), and ignore TTL deletions.
-- **Watermark.** On success the job writes `rolledUpThrough`. Queries take days up to it from rollups and later days (normally only today) from raw; if a run fails, they read more raw: slower, never wrong.
+- **Watermark.** On success the job writes `rolledUpThrough` control table. Queries take days up to it from rollups and later days (normally only today) from raw; if a run fails, they read more raw: slower, never wrong.
 - **TTLs (configurable).**
   - Raw readings: about 33 days after the reading's timestamp. A reading can arrive up to 31 days late and is exported the following night, so it must still exist 32 days after its timestamp; 33 adds a day of margin. Within that time raw also serves today's part of range queries and latest values.
   - Rollups: much longer, for example 2 years.
