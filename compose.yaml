@@ -1,0 +1,26 @@
+services:
+  localstack:
+    image: ${LOCALSTACK_IMAGE:-localstack/localstack:4.14}
+    environment:
+      SERVICES: dynamodb
+      AWS_DEFAULT_REGION: eu-west-1
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:-}
+    ports: ["4566:4566"]
+    volumes:
+      - ./localstack/init.sh:/etc/localstack/init/ready.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "awslocal dynamodb describe-table --table-name WeatherRaw >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+  api:
+    build: .
+    ports: ["8080:8080"]
+    environment:
+      DDB_ENDPOINT: http://localstack:4566
+      AWS_REGION: eu-west-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+    depends_on:
+      localstack:
+        condition: service_healthy

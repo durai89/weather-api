@@ -1,0 +1,33 @@
+spring:
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    mapper:
+      accept-case-insensitive-enums: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+aws:
+  region: ${AWS_REGION:eu-west-1}
+  dynamodb:
+    endpoint: ${DDB_ENDPOINT:}
+    max-attempts: 3
+
+sensors:
+  cache-max-size: 100000
+
+weather:
+  query:
+    max-sensors: 10
+  ingest:
+    max-lateness: 31d
+    max-clock-skew: 3m
+
+logging:
+  level:
+    com.example.weather: ${LOG_LEVEL:INFO}
