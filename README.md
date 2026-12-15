@@ -311,8 +311,6 @@ This is a proof of concept. What is not done, or is done in a simpler way:
 
 **Designed, not built.** The extensions in [docs/DESIGN.md](docs/DESIGN.md) are plans only: daily rollups and TTL retention ([8](docs/DESIGN.md#8-retention-and-daily-rollups)), tracing ([9](docs/DESIGN.md#9-apm-and-tracing)), metrics and alerts ([10](docs/DESIGN.md#10-metrics-and-alerts)), auth and rate limiting ([11](docs/DESIGN.md#11-rate-limiting-and-auth)).
 
-**Behaviour to be aware of**
-
 - **No auth.** Any client can register a sensor and write readings for any sensor.
 - **Range queries read every raw reading** in the range, with no cap or timeout per query, so cost and latency grow with the reporting rate and the number of days ([5](docs/DESIGN.md#5-aggregation-at-query-time)). Rollups would fix this.
 - **Results are per sensor.** There is no combined figure across sensors (for example, the average temperature of all sensors), and `/metrics/all` returns 10 sensors per page.
